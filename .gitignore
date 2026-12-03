@@ -1,0 +1,74 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Xcode — projet généré par XcodeGen
+HomeFlow.xcodeproj/
+*.xcworkspace/xcuserdata/
+xcuserdata/
+*.xcuserstate
+*.xcscmblueprint
+*.xccheckout
+*.playground/
+DerivedData/
+build/
+*.xcresult
+
+# Compilation et artefacts
+*.o
+*.swiftmodule
+*.swiftdoc
+*.swiftsourceinfo
+*.dSYM
+*.dSYM.zip
+*.ipa
+*.app
+*.hmap
+*.ipa.unsigned
+Payload/
+
+# Swift Package Manager
+.build/
+.swiftpm/
+Package.resolved
+
+# Signatures, certificats et secrets
+*.p12
+*.pfx
+*.cer
+*.cert
+*.crt
+*.key
+*.pem
+*.mobileprovision
+*.provisionprofile
+*.certSigningRequest
+AuthKey_*.p8
+*.p8
+secrets/
+.env
+.env.*
+!.env.example
+codemagic.local.yaml
+codemagic*.local.yaml
+
+# Outils et éditeurs
+.vscode/*.log
+.vscode/launch.json
+.idea/
+*.iml
+*.swp
+*.swo
+*~
+
+# Journaux et fichiers temporaires
+*.log
+*.tmp
+*.temp
+*.bak
+*.orig
+*.rej
+tmp/
+.cache/

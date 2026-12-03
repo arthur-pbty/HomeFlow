@@ -1,0 +1,112 @@
+name: HomeFlow
+
+options:
+  bundleIdPrefix: fr.arthurp
+  developmentLanguage: fr
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+  groupSortPosition: top
+  generateEmptyDirectories: false
+
+packages:
+  HomeFlowCore:
+    path: Packages/HomeFlowCore
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    IPHONEOS_DEPLOYMENT_TARGET: "26.0"
+    DEVELOPMENT_LANGUAGE: fr
+    ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    CLANG_ENABLE_MODULES: YES
+    # Conteneur CloudKit : vide par défaut (build non signé / SideStore,
+    # synchronisation désactivée). Le workflow signé le renseigne.
+    HF_CLOUDKIT_CONTAINER: ""
+    HF_APP_GROUP: group.fr.arthurp.homeflow
+
+targets:
+  HomeFlow:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+    dependencies:
+      - package: HomeFlowCore
+      - target: HomeFlowWidget
+        embed: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: fr.arthurp.homeflow
+        PRODUCT_NAME: HomeFlow
+        INFOPLIST_FILE: Config/HomeFlow-Info.plist
+        CODE_SIGN_ENTITLEMENTS: Config/HomeFlow.entitlements
+        TARGETED_DEVICE_FAMILY: "1"
+        SUPPORTS_MACCATALYST: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Automatic
+        ENABLE_PREVIEWS: YES
+        SWIFT_EMIT_LOC_STRINGS: YES
+
+  HomeFlowWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Widget
+        excludes:
+          - Info.plist
+    dependencies:
+      - package: HomeFlowCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: fr.arthurp.homeflow.widget
+        PRODUCT_NAME: HomeFlowWidget
+        INFOPLIST_FILE: Widget/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Config/HomeFlowWidget.entitlements
+        TARGETED_DEVICE_FAMILY: "1"
+        SUPPORTS_MACCATALYST: NO
+        SKIP_INSTALL: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
+        CODE_SIGN_STYLE: Automatic
+        SWIFT_EMIT_LOC_STRINGS: YES
+
+  HomeFlowTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests/HomeFlowTests
+    dependencies:
+      - target: HomeFlow
+      - package: HomeFlowCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: fr.arthurp.homeflow.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/HomeFlow.app/HomeFlow"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+
+schemes:
+  HomeFlow:
+    build:
+      targets:
+        HomeFlow: all
+        HomeFlowWidget: all
+        HomeFlowTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      gatherCoverageData: true
+      targets:
+        - name: HomeFlowTests
+          parallelizable: false
+    profile:
+      config: Release
+    analyze:
+      config: Debug
+    archive:
+      config: Release
