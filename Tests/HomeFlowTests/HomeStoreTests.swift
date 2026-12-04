@@ -93,6 +93,7 @@ struct HomeStoreTests {
     func snoozeIsNotACleaning() {
         let ids = makeShower()
         clock.now = day(11)
+        store.reload() // l'app recharge au changement de jour
         #expect(store.snapshot!.items[ids.item]!.status == .overdue)
         store.snooze(ids.item, option: .tomorrow)
         let item = store.snapshot!.items[ids.item]!

@@ -70,6 +70,14 @@ final class AppServices {
             self?.sync.recordsChanged(saved: saved, deleted: deleted)
         }
         snapshotDidChange(store.snapshot)
+
+        // Changement de jour (minuit, fuseau horaire, heure système) :
+        // les statuts « aujourd'hui / en retard » doivent être recalculés.
+        for name in [Notification.Name.NSCalendarDayChanged, .NSSystemTimeZoneDidChange, .NSSystemClockDidChange] {
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { _ in
+                Task { @MainActor in AppServices.shared.store.reload() }
+            }
+        }
     }
 
     /// Après chaque changement : widget et notifications (regroupés).

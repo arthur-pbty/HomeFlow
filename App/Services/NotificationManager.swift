@@ -153,7 +153,9 @@ final class NotificationManager {
             let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
             // Même identifiant = remplacement : aucun doublon possible.
             let request = UNNotificationRequest(identifier: notification.id, content: content, trigger: trigger)
-            center.add(request) { _ in }
+            await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+                UNUserNotificationCenter.current().add(request) { _ in continuation.resume() }
+            }
         }
         scheduledCount = plan.notifications.count
         isPlanTruncated = plan.isTruncated
