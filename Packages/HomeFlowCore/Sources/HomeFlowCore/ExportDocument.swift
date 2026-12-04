@@ -8,6 +8,14 @@ public struct HouseholdExport: Codable, Sendable {
         public var systemImage: String
         public var color: String
         public var sortOrder: Int
+
+        public init(id: UUID, name: String, systemImage: String, color: String, sortOrder: Int) {
+            self.id = id
+            self.name = name
+            self.systemImage = systemImage
+            self.color = color
+            self.sortOrder = sortOrder
+        }
     }
 
     public struct Item: Codable, Sendable {
@@ -28,6 +36,31 @@ public struct HouseholdExport: Codable, Sendable {
         public var assignmentMode: String
         public var designatedMemberID: UUID?
         public var rotationOrder: [UUID]
+
+        public init(
+            id: UUID, roomID: UUID, name: String, kind: String, frequencyValue: Int, frequencyUnit: String,
+            reminderHour: Int, reminderMinute: Int, lastCleanedAt: Date?, nextDueAt: Date?, notes: String,
+            estimatedMinutes: Int?, priority: Int, isActive: Bool, assignmentMode: String,
+            designatedMemberID: UUID?, rotationOrder: [UUID]
+        ) {
+            self.id = id
+            self.roomID = roomID
+            self.name = name
+            self.kind = kind
+            self.frequencyValue = frequencyValue
+            self.frequencyUnit = frequencyUnit
+            self.reminderHour = reminderHour
+            self.reminderMinute = reminderMinute
+            self.lastCleanedAt = lastCleanedAt
+            self.nextDueAt = nextDueAt
+            self.notes = notes
+            self.estimatedMinutes = estimatedMinutes
+            self.priority = priority
+            self.isActive = isActive
+            self.assignmentMode = assignmentMode
+            self.designatedMemberID = designatedMemberID
+            self.rotationOrder = rotationOrder
+        }
     }
 
     public struct Member: Codable, Sendable {
@@ -36,6 +69,14 @@ public struct HouseholdExport: Codable, Sendable {
         public var color: String
         public var isActive: Bool
         public var role: String
+
+        public init(id: UUID, displayName: String, color: String, isActive: Bool, role: String) {
+            self.id = id
+            self.displayName = displayName
+            self.color = color
+            self.isActive = isActive
+            self.role = role
+        }
     }
 
     public var formatVersion: Int

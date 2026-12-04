@@ -12,6 +12,17 @@ public struct WidgetSnapshot: Codable, Hashable, Sendable {
         public var dueAt: Date?
         public var status: TaskStatus
         public var responsibleName: String?
+
+        public init(id: UUID, name: String, roomName: String, roomSymbol: String, roomColor: String, dueAt: Date?, status: TaskStatus, responsibleName: String?) {
+            self.id = id
+            self.name = name
+            self.roomName = roomName
+            self.roomSymbol = roomSymbol
+            self.roomColor = roomColor
+            self.dueAt = dueAt
+            self.status = status
+            self.responsibleName = responsibleName
+        }
     }
 
     public var generatedAt: Date
