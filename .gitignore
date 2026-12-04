@@ -72,3 +72,4 @@ codemagic*.local.yaml
 *.rej
 tmp/
 .cache/
+dist/
