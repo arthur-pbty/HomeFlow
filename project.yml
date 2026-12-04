@@ -28,6 +28,9 @@ settings:
     # synchronisation désactivée). Le workflow signé le renseigne.
     HF_CLOUDKIT_CONTAINER: ""
     HF_APP_GROUP: group.fr.arthurp.homeflow
+    # Entitlements de l'app : sans iCloud par défaut. Le workflow signé
+    # utilise Config/HomeFlow-CloudKit.entitlements.
+    HF_APP_ENTITLEMENTS: Config/HomeFlow.entitlements
 
 targets:
   HomeFlow:
@@ -44,7 +47,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: fr.arthurp.homeflow
         PRODUCT_NAME: HomeFlow
         INFOPLIST_FILE: Config/HomeFlow-Info.plist
-        CODE_SIGN_ENTITLEMENTS: Config/HomeFlow.entitlements
+        CODE_SIGN_ENTITLEMENTS: $(HF_APP_ENTITLEMENTS)
         TARGETED_DEVICE_FAMILY: "1"
         SUPPORTS_MACCATALYST: NO
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

@@ -259,7 +259,7 @@ final class HomeStore {
         var saved = [RecordRef(kind: .household, id: household.id, householdID: household.id)]
 
         let names = ([ownerName ?? ""] + additionalMembers).map(\.trimmed).filter { !$0.isEmpty }
-        if mode == .family || !names.isEmpty {
+        if mode == .family {
             let colors = PaletteColor.allCases
             for (index, memberName) in names.enumerated() {
                 let member = Member(householdID: household.id, displayName: memberName, color: colors[(index * 3 + 1) % colors.count], role: index == 0 ? .admin : .member, sortOrder: index)

@@ -1,0 +1,188 @@
+# HomeFlow — configuration Codemagic.
+#
+# Workflow 1 « ios-validation » : tests + compilation, sans aucun certificat.
+#   Produit un IPA non signé (et une variante pour SideStore). La
+#   synchronisation iCloud y est désactivée (pas de capacité CloudKit).
+#
+# Workflow 2 « ios-signed » : IPA signé App Store / TestFlight avec CloudKit.
+#   Nécessite une intégration App Store Connect et un certificat de
+#   distribution configurés dans Codemagic (voir README, « Build signé »).
+#   Aucun secret n'est stocké dans ce dépôt.
+
+definitions:
+  xcodegen: &xcodegen
+    name: Générer le projet Xcode (XcodeGen)
+    script: |
+      set -euo pipefail
+      command -v xcodegen >/dev/null 2>&1 || brew install xcodegen
+      xcodegen --version
+      xcodegen generate --spec project.yml
+      xcodebuild -version
+      xcodebuild -list -project "$XCODE_PROJECT"
+
+workflows:
+  ios-validation:
+    name: HomeFlow — tests et build de validation
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: latest
+      vars:
+        XCODE_PROJECT: HomeFlow.xcodeproj
+        SCHEME: HomeFlow
+        APP_NAME: HomeFlow
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: main
+          include: true
+    cache:
+      cache_paths:
+        - $HOME/Library/Caches/Homebrew
+
+    scripts:
+      - *xcodegen
+
+      - name: Tests du cœur métier (Swift Package)
+        script: |
+          set -euo pipefail
+          swift test --package-path Packages/HomeFlowCore 2>&1 | tee build-core-tests.log
+
+      - name: Tests de l'application (simulateur iPhone)
+        script: |
+          set -euo pipefail
+          SIMULATOR_ID=$(xcrun simctl list devices available -j \
+            | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; ids=[x["udid"] for k,v in d.items() if "iOS" in k for x in v if x["name"].startswith("iPhone")]; print(ids[-1] if ids else "")')
+          if [ -z "$SIMULATOR_ID" ]; then
+            echo "Aucun simulateur iPhone disponible."
+            xcrun simctl list devices available
+            exit 1
+          fi
+          echo "Simulateur : $SIMULATOR_ID"
+          mkdir -p build
+          xcodebuild test \
+            -project "$XCODE_PROJECT" \
+            -scheme "$SCHEME" \
+            -destination "id=$SIMULATOR_ID" \
+            -derivedDataPath build/DerivedData \
+            -resultBundlePath build/HomeFlowTests.xcresult \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Compiler en Release (iphoneos, non signé)
+        script: |
+          set -euo pipefail
+          xcodebuild build \
+            -project "$XCODE_PROJECT" \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            | tee build/release-build.log
+          echo "Avertissements du compilateur :"
+          grep -c "warning:" build/release-build.log || true
+
+      - name: Vérifier l'application compilée
+        script: |
+          set -euo pipefail
+          APP="build/DerivedData/Build/Products/Release-iphoneos/HomeFlow.app"
+          test -f "$APP/HomeFlow"
+          test -d "$APP/PlugIns/HomeFlowWidget.appex"
+          lipo -info "$APP/HomeFlow"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :MinimumOSVersion" "$APP/Info.plist"
+          echo "Conteneur CloudKit (vide = synchro désactivée) : '$(/usr/libexec/PlistBuddy -c 'Print :HFCloudKitContainer' "$APP/Info.plist")'"
+
+      - name: Empaqueter les IPA non signés
+        script: |
+          set -euo pipefail
+          APP="build/DerivedData/Build/Products/Release-iphoneos/HomeFlow.app"
+          rm -rf build/unsigned && mkdir -p build/unsigned/Payload
+          cp -R "$APP" build/unsigned/Payload/
+          (cd build/unsigned && zip -qry ../HomeFlow-unsigned.ipa Payload)
+          ls -lh build/HomeFlow-unsigned.ipa
+          # Variante SideStore : signature ad hoc portant les entitlements
+          # (groupe d'apps partagé avec le widget), re-signée par SideStore.
+          rm -rf build/sidestore && mkdir -p build/sidestore/Payload
+          cp -R "$APP" build/sidestore/Payload/
+          S="build/sidestore/Payload/HomeFlow.app"
+          if codesign --force --sign - --timestamp=none --entitlements Config/HomeFlowWidget.entitlements "$S/PlugIns/HomeFlowWidget.appex" \
+             && codesign --force --sign - --timestamp=none --entitlements Config/HomeFlow.entitlements "$S"; then
+            (cd build/sidestore && zip -qry ../HomeFlow-sidestore.ipa Payload)
+            ls -lh build/HomeFlow-sidestore.ipa
+          else
+            echo "IPA SideStore non produit : utilisez HomeFlow-unsigned.ipa."
+          fi
+
+    artifacts:
+      - build/HomeFlow-unsigned.ipa
+      - build/HomeFlow-sidestore.ipa
+      - build/HomeFlowTests.xcresult
+      - build/release-build.log
+      - build-core-tests.log
+
+  ios-signed:
+    name: HomeFlow — IPA signé (App Store / TestFlight, CloudKit)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      # Nom de la clé API App Store Connect créée dans
+      # Codemagic › Team settings › Integrations › Developer Portal.
+      app_store_connect: HomeFlow ASC
+    environment:
+      xcode: latest
+      groups:
+        # Groupe contenant CERTIFICATE_PRIVATE_KEY (clé privée RSA du
+        # certificat de distribution), à créer dans Codemagic.
+        - homeflow_signing
+      vars:
+        XCODE_PROJECT: HomeFlow.xcodeproj
+        SCHEME: HomeFlow
+        BUNDLE_ID: fr.arthurp.homeflow
+        WIDGET_BUNDLE_ID: fr.arthurp.homeflow.widget
+        CLOUDKIT_CONTAINER: iCloud.fr.arthurp.homeflow
+
+    scripts:
+      - *xcodegen
+
+      - name: Tests du cœur métier
+        script: swift test --package-path Packages/HomeFlowCore
+
+      - name: Récupérer certificats et profils (App Store Connect)
+        script: |
+          set -euo pipefail
+          keychain initialize
+          # Les identifiants d'app (avec iCloud/CloudKit et App Groups activés)
+          # doivent exister dans le portail Apple Developer : voir README.
+          app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --create
+          app-store-connect fetch-signing-files "$WIDGET_BUNDLE_ID" --type IOS_APP_STORE --create
+          keychain add-certificates
+          xcode-project use-profiles
+
+      - name: Numéro de build
+        script: |
+          set -euo pipefail
+          agvtool new-version -all "$BUILD_NUMBER" || true
+
+      - name: Construire l'IPA signé (CloudKit activé)
+        script: |
+          set -euo pipefail
+          xcode-project build-ipa \
+            --project "$XCODE_PROJECT" \
+            --scheme "$SCHEME" \
+            --archive-xcargs "HF_CLOUDKIT_CONTAINER=$CLOUDKIT_CONTAINER HF_APP_ENTITLEMENTS=Config/HomeFlow-CloudKit.entitlements CURRENT_PROJECT_VERSION=$BUILD_NUMBER"
+
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+      - $HOME/Library/Developer/Xcode/DerivedData/**/Build/**/*.dSYM
+
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
